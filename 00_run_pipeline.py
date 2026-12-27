@@ -15,6 +15,7 @@ for name, default in {
     "symbols": "AAPL,MSFT,NVDA",
     "start": "2025-01-01",
     "end": "2026-12-27",
+    "snapshot_file": "",
     "inject_bad_bar": "no",
     "run_storage_lab": "no",
     "timeout_seconds": "600",
@@ -28,6 +29,7 @@ prefix = dbutils.widgets.get("prefix").strip()
 symbols = dbutils.widgets.get("symbols").strip()
 start = dbutils.widgets.get("start").strip()
 end = dbutils.widgets.get("end").strip()
+snapshot_file = dbutils.widgets.get("snapshot_file").strip()
 inject_bad_bar = dbutils.widgets.get("inject_bad_bar").strip()
 run_storage_lab = dbutils.widgets.get("run_storage_lab").strip()
 timeout_seconds = int(dbutils.widgets.get("timeout_seconds").strip() or "600")
@@ -43,6 +45,7 @@ batch_id = dbutils.notebook.run(
         "symbols": symbols,
         "start": start,
         "end": end,
+        "snapshot_file": snapshot_file,
     },
 ).strip()
 if not batch_id:

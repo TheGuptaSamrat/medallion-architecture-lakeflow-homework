@@ -15,6 +15,7 @@ for name, default in {
     "symbols": "AAPL,MSFT,NVDA",
     "start": "",
     "end": "",
+    "snapshot_file": "",
 }.items():
     dbutils.widgets.text(name, default)
 
@@ -54,23 +55,34 @@ except ValueError as exc:
 if not start < end <= today:
     raise ValueError("Require start < end <= today's New York date. The end date is exclusive.")
 
-try:
-    import yfinance as yf
-except ModuleNotFoundError as exc:
-    raise RuntimeError("Add yfinance==1.9.0 in Bronze's Environment pane and click Apply.") from exc
-try:
-    from fetch_yahoo import fetch_pages
-except ModuleNotFoundError as exc:
-    raise RuntimeError("Keep fetch_yahoo.py next to Bronze as a Python workspace file.") from exc
+snapshot_file = dbutils.widgets.get("snapshot_file").strip()
+if snapshot_file:
+    import json
+    from pathlib import Path
+    snap_path = Path(snapshot_file)
+    if not snap_path.is_file():
+        raise FileNotFoundError(f"snapshot_file not found: {snap_path.resolve()}")
+    with snap_path.open("r", encoding="utf-8") as handle:
+        snapshots = json.load(handle)
+    print(f"Loaded {len(snapshots)} pre-fetched Yahoo Finance snapshots from {snapshot_file}")
+else:
+    try:
+        import yfinance as yf
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("Add yfinance==1.9.0 in Bronze's Environment pane and click Apply.") from exc
+    try:
+        from fetch_yahoo import fetch_pages
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("Keep fetch_yahoo.py next to Bronze as a Python workspace file.") from exc
 
-try:
-    snapshots = fetch_pages(yf, symbols, start, end)
-except Exception as exc:
-    raise RuntimeError(
-        f"Yahoo Finance download failed ({type(exc).__name__}: {exc}). "
-        "Check the tickers and dates and confirm that your workspace can reach Yahoo. "
-        "If Yahoo throttles the request, retry later."
-    ) from exc
+    try:
+        snapshots = fetch_pages(yf, symbols, start, end)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Yahoo Finance download failed ({type(exc).__name__}: {exc}). "
+            "Check the tickers and dates and confirm that your workspace can reach Yahoo. "
+            "If Yahoo throttles the request, retry later."
+        ) from exc
 pages = spark.createDataFrame([tuple(page[name] for name in page_fields) for page in snapshots],
                               page_schema)
 
